@@ -1,112 +1,45 @@
-# TP21: Microservices Architecture with Spring WebClient
+# TP23: Migration to Consul
 
-This project demonstrates a microservices architecture using Spring Boot, Spring Cloud Netflix Eureka, and Spring WebFlux (WebClient) for inter-service communication.
+This project demonstrates the migration of a microservices architecture from Netflix Eureka to **HashiCorp Consul** for Service Discovery.
 
-## Architecture Overview
+## Changes from TP21
 
-The system consists of three main components:
+1.  **Service Registry**: Replaced Eureka Server with a Dockerized Consul Agent.
+2.  **Dependencies**: Swapped `spring-cloud-starter-netflix-eureka-client` for `spring-cloud-starter-consul-discovery`.
+3.  **Configuration**: Updated `application.yml` to point to Consul (`localhost:8500`).
 
-1.  **Eureka Server** (`eureka-server`): Acts as the service registry where all microservices register themselves.
-2.  **Service Client** (`service-client`): A microservice that manages `Client` entities.
-3.  **Service Car** (`service-car`): A microservice that manages `Car` entities and fetches associated client details from `service-client` using `WebClient`.
+## Architecture
 
-## Technologies Used
+-   **Consul Agent**: `localhost:8500` (started via Docker).
+-   **Service Client**: `localhost:8081` (Provider).
+-   **Service Car**: `localhost:8082` (Consumer with WebClient).
 
--   **Spring Boot 3.2.3**
--   **Spring Cloud 2023.0.0**
--   **Netflix Eureka Server/Client**
--   **Spring WebFlux (WebClient)**
--   **Spring Data JPA**
--   **H2 Database**
--   **Lombok**
+## Verification
 
-## Project Structure
+The following recording demonstrates:
+1.  **Consul Dashboard**: Showing healthy registration of `service-client` and `service-car`.
+2.  **API Test**: Accessing `/api/cars` and retrieving data successfully.
 
-The repository is organized into three separate modules (available as branches):
+![Verification with Consul](verification.webp)
 
--   `eureka-server`: Configuration for the Eureka naming server.
--   `service-client`: Implementation of the Client service.
--   `service-car`: Implementation of the Car service (Consumer).
+## How to Run
 
-## Getting Started
-
-### Prerequisites
-
--   Java 17
--   Maven
-
-### Running the Services
-
-1.  **Start Eureka Server**:
+1.  **Start Consul**:
     ```bash
-    cd eureka-server
-    mvn spring-boot:run
+    docker run -d -p 8500:8500 -p 8600:8600/udp --name=consul hashicorp/consul:1.15 agent -server -ui -node=server-1 -bootstrap-expect=1 -client 0.0.0.0
     ```
-    Access Dashboard: [http://localhost:8761](http://localhost:8761)
 
-2.  **Start Service Client**:
+2.  **Start Services**:
     ```bash
     cd service-client
     mvn spring-boot:run
     ```
-    API: [http://localhost:8081/api/clients](http://localhost:8081/api/clients)
-
-3.  **Start Service Car**:
     ```bash
     cd service-car
     mvn spring-boot:run
     ```
-    API: [http://localhost:8082/api/cars](http://localhost:8082/api/cars)
 
-## Verification
-
-To verify the inter-service communication, make a GET request to `service-car`:
-
-```bash
-curl http://localhost:8082/api/cars
-```
-
-**Expected JSON Output:**
-
-```json
-[
-  {
-    "id": 1,
-    "marque": "Toyota",
-    "model": "Corolla",
-    "client": {
-      "id": 1,
-      "nom": "Amine",
-      "age": 23.0
-    }
-  },
-  ...
-]
-```
-
-## Key Implementations
-
-### WebClient Configuration (Service Car)
-
-The `WebClient` is configured with `@LoadBalanced` to resolve service names (e.g., `http://service-client`).
-
-```java
-@Bean
-@LoadBalanced
-public WebClient.Builder webClientBuilder() {
-    return WebClient.builder();
-}
-```
-
-### Fetching Data
-
-```java
-Client client = webClient.get()
-        .uri("http://service-client/api/clients/" + car.getClient_id())
-        .retrieve()
-        .bodyToMono(Client.class)
-        .block();
-```
+3.  **Access Dashboard**: [http://localhost:8500](http://localhost:8500)
 
 ## Author
 Abdelilah Dahou
